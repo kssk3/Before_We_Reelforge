@@ -1,6 +1,7 @@
 """Run the real graph and UI using local replay inputs and services."""
 
 import json
+import re
 import socket
 import sys
 import time
@@ -15,6 +16,8 @@ from check import problems, read_object, run_key, voice_paths
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.datastructures import UploadFile
 
+from common.exceptions import ManualRequiredError
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "demo" / "fixtures"
 OUT = ROOT / "demo" / "run"
@@ -26,6 +29,18 @@ STORE = OUT / "notion.json"
 def log(kind, text=""):
     with (OUT / "events.log").open("a", encoding="utf-8") as log_file:
         log_file.write(f"{datetime.now():%H:%M:%S} {kind} {text}\n")
+
+
+def deliver(email: str, code: str) -> None:
+    if email not in {"leader@example.com", "member@example.com"}:
+        raise HTTPException(422, "시연 계정의 가입 코드만 만들 수 있어요.")
+    (OUT / "mail" / email).write_text(code, encoding="utf-8")
+
+
+def drive_path(file_id: str) -> Path:
+    if re.fullmatch(r"[A-Za-z0-9_-]+", file_id) is None:
+        raise ManualRequiredError("시연 파일 번호를 확인해 주세요.")
+    return OUT / "drive" / file_id
 
 
 def block_outbound():
@@ -78,7 +93,6 @@ def main():
 
     from adapters import signup_mail
     from adapters.llm import LangChainGenerator
-    from common.exceptions import ManualRequiredError
     from ports.speech import Speech
     from reelforge import graph_server, server, video_node
     from reelforge.auth import current_user
@@ -148,7 +162,7 @@ def main():
         return json.dumps(saved(f"til/{run}.json")["written"], ensure_ascii=False)
 
     def video_path(file_id):
-        return OUT / "drive" / f"{file_id}.mp4"
+        return drive_path(file_id).with_suffix(".mp4")
 
     class World(Outside):
         def speak(self, text, voice_id):
@@ -194,15 +208,16 @@ def main():
 
         def save_document(self, content, digest, *, kind, folder_id, name, file_id):
             assert sha256(content).hexdigest() == digest
-            (OUT / "drive" / file_id).write_bytes(content)
+            path = drive_path(file_id)
+            path.write_bytes(content)
             meta = json.dumps([kind, folder_id, name], ensure_ascii=False)
-            (OUT / "drive" / f"{file_id}.meta").write_text(meta, encoding="utf-8")
+            path.with_suffix(".meta").write_text(meta, encoding="utf-8")
             log("DRIVE 저장", kind)
 
         def read_document(self, *, kind, folder_id, name, file_id):
-            path = OUT / "drive" / file_id
+            path = drive_path(file_id)
             try:
-                meta = json.loads(Path(f"{path}.meta").read_text(encoding="utf-8"))
+                meta = json.loads(path.with_suffix(".meta").read_text(encoding="utf-8"))
                 if meta == [kind, folder_id, name]:
                     return path.read_bytes()
             except FileNotFoundError:
@@ -214,7 +229,7 @@ def main():
                 raise ManualRequiredError("문서 내용이 다릅니다.")
 
         def read_til(self, file_id, digest, sharing):
-            body = (OUT / "drive" / file_id).read_bytes()
+            body = drive_path(file_id).read_bytes()
             assert sharing == "ALLOWED" and sha256(body).hexdigest() == digest
             return body.decode("utf-8")
 
@@ -253,9 +268,6 @@ def main():
             with self.lock:
                 super().set_publish_info(*args, **kwargs)
                 self._keep()
-
-    def deliver(email, code):
-        (OUT / "mail" / email).write_text(code, encoding="utf-8")
 
     async def only_replay_upload(request: Request, user: Annotated[object, Depends(current_user)]):
         if request.method != "POST" or request.url.path != "/uploads":

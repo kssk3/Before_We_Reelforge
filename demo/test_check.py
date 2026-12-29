@@ -80,3 +80,21 @@ def test_every_narration_has_a_voice(fixtures: Path) -> None:
     [message] = problems(fixtures)
     assert "s2" in message
     assert narration not in message
+
+
+def test_replay_mail_is_limited_to_demo_accounts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fastapi import HTTPException
+    from serve import deliver
+
+    mail = tmp_path / "mail"
+    mail.mkdir()
+    monkeypatch.setattr("serve.OUT", tmp_path)
+    with pytest.raises(HTTPException, match="시연 계정") as error:
+        deliver("other@example.com", "made-up-code")
+    assert error.value.status_code == 422
+    assert list(mail.iterdir()) == []
+
+    deliver("leader@example.com", "made-up-code")
+    assert (mail / "leader@example.com").read_text(encoding="utf-8") == "made-up-code"
