@@ -179,3 +179,17 @@ test.each([403, 404, 422])("%i로 거절되면 쓴 답을 남긴다", async (sta
   expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("다시 확인해야 해요");
   expect(button().disabled).toBe(false);
 });
+
+test.each([
+  [APPROVE, "", "승인했어요. 콘티를 만들고 있어요. 다 되면 콘티 고르기나 영상 확인에 나와요."],
+  [REJECT, "빠진 내용이 있어요", "반려했어요. 작업을 마무리하고 있어요."],
+])("답을 저장하고 작업 중이면 일반 안내를 띄우고 폼을 닫는다 (%s)", async (decision, feedback, text) => {
+  const { sent, notices } = await open([200, { run_status: "DRAFT", working: true }]);
+  answer(decision, feedback);
+  await screen.findByText(text);
+  expect(notices).toEqual([{ text, error: false }]);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "승인하기" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "반려하기" })).toBeNull();
+  expect(sent).toHaveLength(1);
+});

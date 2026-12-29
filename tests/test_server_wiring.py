@@ -304,7 +304,7 @@ def test_create_graph_app_reads_and_answers_h00_then_resumes(pg_wired: tuple[str
 
         answered = client.post(path, json=body)
         assert answered.status_code == 200
-        assert answered.json() == {"run_status": "PENDING_APPROVAL"}
+        assert answered.json() == {"run_status": "PENDING_APPROVAL", "working": False}
         assert "P04" in run.calls
         assert run_id not in {row["run_id"] for row in client.get("/admin/til-adoptions").json()}
         assert client.post(path, json=body).status_code == 409
