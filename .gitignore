@@ -16,3 +16,7 @@ logs/
 *.dump
 node_modules/
 remotion/build/
+
+# Private replay inputs and generated demo state.
+/demo/fixtures/
+/demo/run/
