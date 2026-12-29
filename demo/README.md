@@ -64,6 +64,8 @@ test "$(docker inspect --type container --format '{{index .Config.Labels "reelfo
 
 **시작** 단계부터 다시 진행하세요.
 
+강제 종료나 전원 차단으로 콘티 생성이 끊긴 경우에는 자동 복구를 보장하지 않아요. 다음 정제 실행은 재시도 가능한 실패만 이어 가요. 한 번 새로 불러와도 콘티가 없으면 예비 영상으로 전환하세요.
+
 ## 끝내기
 
 서버 터미널에서 `Ctrl+C`를 누르고 `docker stop reelforge-demo`로 시연 DB를 멈춥니다. 예비 실행을 남겨 둘 때는 DB 컨테이너와 `demo/run/`을 한 쌍으로 보존하세요.

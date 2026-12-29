@@ -98,3 +98,16 @@ def test_replay_mail_is_limited_to_demo_accounts(
 
     deliver("leader@example.com", "made-up-code")
     assert (mail / "leader@example.com").read_text(encoding="utf-8") == "made-up-code"
+
+
+def test_replay_requires_the_prepared_question_and_category() -> None:
+    from fastapi import HTTPException
+    from serve import check_topics
+
+    question = "토스 사일로에서는 누가 어떻게 결정을 내리나요?"
+    topic = {"question": question, "category": "agent-design"}
+    check_topics(json.dumps([topic]))
+    for invalid in ([dict(topic, question=question[:-1])], [dict(topic, category="wrong")], []):
+        with pytest.raises(HTTPException, match="새 질문") as error:
+            check_topics(json.dumps(invalid))
+        assert error.value.status_code == 422

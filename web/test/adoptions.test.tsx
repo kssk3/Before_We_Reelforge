@@ -193,3 +193,12 @@ test.each([
   expect(screen.queryByRole("button", { name: "반려하기" })).toBeNull();
   expect(sent).toHaveLength(1);
 });
+
+test("같은 승인이 저장된 DRAFT를 중단으로 안내하지 않는다", async () => {
+  const { notices } = await open([200, { run_status: "DRAFT", working: false }]);
+  answer(APPROVE);
+  const text = "답을 저장했어요. 잠시 뒤 콘티 고르기나 영상 확인에서 진행 상황을 봐 주세요.";
+  await screen.findByText(text);
+  expect(notices).toEqual([{ text, error: false }]);
+  expect(screen.queryByLabelText(APPROVE)).toBeNull();
+});

@@ -43,6 +43,18 @@ def drive_path(file_id: str) -> Path:
     return OUT / "drive" / file_id
 
 
+def check_topics(raw: object) -> None:
+    question = "토스 사일로에서는 누가 어떻게 결정을 내리나요?"
+    try:
+        topics = json.loads(raw) if isinstance(raw, str) else None
+    except ValueError:
+        topics = None
+    if topics != [{"question": question, "category": "agent-design"}]:
+        raise HTTPException(
+            422, f"새 질문에 ‘{question}’를 입력하고 대주제는 agent-design을 골라 주세요."
+        )
+
+
 def block_outbound():
     connect = socket.socket.connect
     connect_ex = socket.socket.connect_ex
@@ -279,6 +291,7 @@ def main():
             content = await file.read(MAX_BYTES + 1)
             await file.seek(0)
             if sha256(content).digest() == approved_upload and not form.get("revises"):
+                check_topics(form.get("topics"))
                 return
         raise HTTPException(
             422, "시연에 준비한 demo/fixtures/upload/til.md 파일 한 개를 올려 주세요."

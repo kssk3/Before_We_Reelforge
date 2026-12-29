@@ -95,6 +95,9 @@ function Adoption({ asked, run }: { asked: Asked; run: Run }) {
             : "반려했어요. 작업을 마무리하고 있어요.",
         );
       }
+      if (run_status === "DRAFT") {
+        return end("답을 저장했어요. 잠시 뒤 콘티 고르기나 영상 확인에서 진행 상황을 봐 주세요.");
+      }
       const text = DONE[decision][run_status];
       return text
         ? end(text)
