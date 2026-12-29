@@ -54,17 +54,49 @@ demo/start.sh accounts
 
 재시작 실습에서는 서버 터미널에서 `Ctrl+C`를 한 번 누르고 종료 로그를 확인한 뒤, 같은 터미널에서 `REMOTION_GL=angle demo/start.sh`를 다시 실행하세요. 이때는 컨테이너와 `demo/run/`을 보존합니다.
 
-리허설을 빈 상태에서 다시 시작할 때는 먼저 필요한 녹화와 실행 결과를 비공개 위치에 보관하세요. 서버를 종료한 뒤 아래 명령으로 이 폴더에 연결된 시연 DB와 실행 결과를 지웁니다. 같은 TIL은 기존 상태에서 한 번 더 처리되지 않아요.
+강제 종료나 전원 차단으로 콘티 생성이 끊긴 경우에는 자동 복구를 보장하지 않아요. 다음 정제 실행은 재시도 가능한 실패만 이어 가요. 한 번 새로 불러와도 콘티가 없으면 예비 영상으로 전환하세요.
+
+### 이 Mac에서 예비 실행으로 전환하기
+
+12월 30일용 예비 DB는 `reelforge-demo-backup`, 짝이 되는 파일은 `demo/run/recordings/backup/`에 있습니다. 현장 실행의 서버를 먼저 Ctrl+C로 멈추고 종료를 확인하세요. 아래 명령은 현장 DB와 파일을 별도로 보존하고 예비 실행을 한 번 꺼내는 절차입니다. 다른 컴퓨터에서 새로 복제한 포크에는 이 자료가 없어요.
 
 ```bash
-test "$(docker inspect --type container --format '{{index .Config.Labels "reelforge.demo.dir"}}' reelforge-demo)" = "$PWD" \
-  && docker rm --force --volumes reelforge-demo \
-  && rm -rf demo/run
+(
+  set -e
+  cd "$(git rev-parse --show-toplevel)"
+  saved=demo/run/recordings
+  test -s "$saved/backup/password.txt"
+  test "$(docker inspect --format '{{index .Config.Labels "reelforge.demo.dir"}}' reelforge-demo-backup)" = "$PWD"
+  test "$(docker inspect --format '{{index .Config.Labels "reelforge.demo.dir"}}' reelforge-demo)" = "$PWD"
+  mkdir -m 700 "$saved/stage"
+  docker stop reelforge-demo
+  docker rename reelforge-demo reelforge-demo-stage
+  for item in demo/run/*; do
+    if [ "$item" != "$saved" ]; then mv "$item" "$saved/stage/"; fi
+  done
+  docker rename reelforge-demo-backup reelforge-demo
+  mv "$saved/backup/"* demo/run/
+  REMOTION_GL=angle demo/start.sh
+)
 ```
 
-**시작** 단계부터 다시 진행하세요.
+새 시크릿 창에서 `http://localhost:8080`을 열고 복원한 `demo/run/password.txt`로 팀장 계정에 로그인한 뒤 **영상 확인**에서 바로 재생하세요. 소리가 안 나면 영상 플레이어의 스피커 아이콘이 음소거 상태인지 확인하세요. 전환할 시간이 없으면 `demo/run/recordings/screen.mp4`에서 전체 시연을 보여 주거나 `demo/fixtures/suseong-video.mp4`를 바로 재생하세요.
 
-강제 종료나 전원 차단으로 콘티 생성이 끊긴 경우에는 자동 복구를 보장하지 않아요. 다음 정제 실행은 재시도 가능한 실패만 이어 가요. 한 번 새로 불러와도 콘티가 없으면 예비 영상으로 전환하세요.
+같은 TIL은 한 DB에서 다시 처리되지 않아요. 빈 상태로 초기화하려면 서버를 정상 종료하고 이 폴더 소유의 `reelforge-demo` 컨테이너와 현재 실행 자료를 함께 분리 보관하거나 삭제하세요. **`demo/run/recordings/`는 삭제하지 마세요.** 이후 시작 단계를 반복합니다.
+
+## 리허설 실측
+
+2026년 12월 29일, 이 Mac의 Chrome에서 `REMOTION_GL=angle`로 측정했습니다. 목록 새로 고침과 화면 로딩이 포함된 시간입니다.
+
+| 구간 | 1차 | 2차 |
+|---|---:|---:|
+| 업로드 저장 → TIL 확인 | 12.23초 | 43.50초 |
+| 승인 요청 → 응답 | 2.862초 | 2.965초 |
+| 승인 응답 → 콘티 3개 표시 | 3.23초 | 정상 재시작 후 팀장 로그인부터 1.86초 |
+| 영상 만들기 → 영상 확인에서 재생 가능 | 146.30초 | 67.55초 |
+| 재생 시작 → 예약 완료 | 약 77초 | 약 39초 |
+
+두 영상은 1080×1920, 30fps, 74.47초, AAC 스테레오였습니다. 1차는 끝까지 재생한 뒤 예약 완료 문구를 녹화했습니다. 2차는 콘티 생성 중 종료를 요청했고 서버가 진행 중인 작업을 마친 다음 종료됐습니다. 23시 24분 7초에 종료를 요청한 뒤 23시 24분 24초에 새 서버가 뜨기까지 약 17초 걸렸습니다. 같은 DB에서 콘티 3개를 다시 확인하고 재생 중 승인이 끝나 예약 1건을 DB에서 확인했습니다. 2차의 마지막 안내 문구는 따로 확인하지 못했습니다. 두 실행 모두 외부 연결 차단 기록은 0건입니다.
 
 ## 끝내기
 
