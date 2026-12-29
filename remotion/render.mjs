@@ -7,6 +7,8 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
 const [props, output, seconds] = process.argv.slice(2);
 const DOES_NOT_FIT = 2;
 const TIMEOUT = 3;
+const gl = process.env.REMOTION_GL || "swangle"; // 기본값은 그래픽 카드 없이 3D를 그린다
+if (!["swangle", "angle", "angle-egl", "vulkan"].includes(gl)) process.exit(1);
 
 // 끝낼 때 리모션이 띄운 브라우저도 함께 닫힌다
 setTimeout(() => process.exit(TIMEOUT), Number(seconds) * 1000).unref();
@@ -17,7 +19,7 @@ try {
     serveUrl: fileURLToPath(new URL("build", import.meta.url)),
     inputProps,
     logLevel: "error",
-    chromiumOptions: { gl: "swangle" }, // 그래픽 카드 없이 3D를 그린다
+    chromiumOptions: { gl },
     onBrowserLog: () => {},
     timeoutInMilliseconds: 120_000, // 털을 심는 첫 화면은 느린 CPU에서 기본값 30초를 넘긴다
   };
