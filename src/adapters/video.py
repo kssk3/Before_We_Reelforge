@@ -44,7 +44,7 @@ FFMPEG_SECONDS = 300
 _REMOTION = Path(__file__).parents[2] / "remotion"
 _DOES_NOT_FIT = 2  # render.mjs의 종료 코드
 # 앱의 키가 다른 프로그램으로 넘어가지 않게 필요한 것만 넘긴다
-_ENV = ("PATH", "HOME", "SYSTEMROOT", "USERPROFILE", "LOCALAPPDATA", "TEMP", "TMP")
+_ENV = ("PATH", "HOME", "SYSTEMROOT", "USERPROFILE", "LOCALAPPDATA", "TEMP", "TMP", "REMOTION_GL")
 
 type _Piece = tuple[str, int]  # 글, 나오는 프레임
 

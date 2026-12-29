@@ -708,7 +708,9 @@ def test_times_changed_after_the_voice_was_made_are_rejected() -> None:
         make_timeline(board, content + b" ", sha256(content), "cafe")
 
 
-def test_keys_are_not_given_to_other_programs(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_renderer_choice_reaches_node(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REMOTION_GL", "angle")
+    monkeypatch.setenv("LLM_API_KEY", "dummy")
     monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
     given: dict[str, str] = {}
 
@@ -720,6 +722,8 @@ def test_keys_are_not_given_to_other_programs(monkeypatch: pytest.MonkeyPatch) -
     video._run(["node"], 1)
 
     assert "PATH" in given
+    assert given["REMOTION_GL"] == "angle"
+    assert "LLM_API_KEY" not in given
     assert "OPENAI_API_KEY" not in given
 
 
