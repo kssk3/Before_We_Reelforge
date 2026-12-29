@@ -83,7 +83,18 @@ function Adoption({ asked, run }: { asked: Asked; run: Run }) {
   async function send(decision: Decision): Promise<Notice> {
     const body = { request_id: asked.request_id, decision, feedback };
     try {
-      const { run_status } = await api<{ run_status: string }>("POST", path, body);
+      const { run_status, working } = await api<{ run_status: string; working: boolean }>(
+        "POST",
+        path,
+        body,
+      );
+      if (working) {
+        return end(
+          decision === "approve"
+            ? "승인했어요. 콘티를 만들고 있어요. 다 되면 콘티 고르기나 영상 확인에 나와요."
+            : "반려했어요. 작업을 마무리하고 있어요.",
+        );
+      }
       const text = DONE[decision][run_status];
       return text
         ? end(text)
