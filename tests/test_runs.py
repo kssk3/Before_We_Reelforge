@@ -351,7 +351,7 @@ def test_adoption_http_answer_resumes_saved_run(
         body["feedback"] = "근거가 부족함"
     response = client.post(path, json=body)
     assert response.status_code == 200
-    assert response.json() == {"run_status": expected}
+    assert response.json() == {"run_status": expected, "working": False}
     assert len(saved) == 1
     if decision == "reject":
         assert run.calls == []

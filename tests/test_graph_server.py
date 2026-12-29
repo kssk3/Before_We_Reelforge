@@ -434,7 +434,13 @@ def test_schedule_and_every_answer_use_the_same_graph(
         asked = waiting("/admin/til-adoptions")["request_id"]
         assert texts.json()["request_id"] == asked
         body = {"request_id": asked, "decision": "approve"}
-        assert client.post(adoptions, json=body).json() == {"run_status": "PENDING_SELECT"}
+        response = client.post(adoptions, json=body)
+        assert response.status_code == 200
+        answered = response.json()
+        assert isinstance(answered["working"], bool)
+        if not answered["working"]:
+            assert answered == {"run_status": "PENDING_SELECT", "working": False}
+        assert settled("/admin/selections")["status"] == "PENDING_SELECT"
 
         asked = waiting("/admin/selections")["request"]["request_id"]
         boards = client.get(
