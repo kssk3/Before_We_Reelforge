@@ -41,7 +41,7 @@ def test_adoption_api_uses_server_security(monkeypatch: pytest.MonkeyPatch) -> N
     assert client.post(path, json=body, headers={"sec-fetch-site": "cross-site"}).status_code == 403
     assert not answer.called
     response = client.post(path, json=body)
-    assert response.json() == {"run_status": "HELD"}
+    assert response.json() == {"run_status": "HELD", "working": False}
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-frame-options"] == "DENY"
     assert answer.call_args.args[:2] == (
